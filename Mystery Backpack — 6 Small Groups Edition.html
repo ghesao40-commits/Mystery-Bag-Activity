@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mystery Backpack — 6 Small Groups Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Nunito', 'Fredoka', system-ui, -apple-system, sans-serif;
+      background-color: #FFFDF7;
+      background-image: radial-gradient(#EAE2CF 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+      color: #0F172A;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+    }
+    .tap {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .tap:active {
+      transform: scale(0.96);
+    }
+    .card-shadow {
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up {
+      animation: fadeUp 0.2s ease-out forwards;
+    }
+    .word-flash {
+      transform: scale(1.08);
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.55);
+    }
+    #qrBox svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+</head>
+<body class="select-none antialiased">
+
+  <!-- Floating Toast / Undo Container -->
+  <div id="toastStack" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- =================================================================== -->
+  <!-- SMARTBOARD (TEACHER) VIEW — 3 CLEAN COLORFUL ZONES                  -->
+  <!-- =================================================================== -->
+  <div id="teacherView" class="hidden min-h-screen flex flex-col">
+
+    <!-- ZONE 1: SLIM TOP BAR -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b-2 border-slate-200/80 shadow-sm px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Left: Badge + Title + Sync Status -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-xl shadow-sm shrink-0">
+          🎒
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-display font-bold text-lg sm:text-xl text-slate-900 leading-tight truncate">Mystery Backpack</h1>
+          <div class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-slate-500">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="syncLabel">Local Demo</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Colorful Segmented Mode Toggle + Compact Timer Pill -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="bg-slate-100 p-1 rounded-2xl border-2 border-slate-200 flex items-center gap-1">
+          <button id="segCheckoff" onclick="setMode('checkoff')" class="tap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold">
+            ✓ Check-Off
+          </button>
+          <button id="segTrade" onclick="setMode('trade')" class="tap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold">
+            ⇄ Trade (Go Fish)
+          </button>
+        </div>
+
+        <div class="flex items-center bg-amber-50 border-2 border-amber-300 rounded-2xl p-1 gap-1 shadow-xs">
+          <button onclick="cycleTimerPreset()" title="Switch 3m / 5m / 8m" class="tap px-2 py-1 rounded-xl bg-amber-200/70 hover:bg-amber-200 text-amber-900 text-xs font-extrabold">
+            <span id="timerPresetTag">5m</span>
+          </button>
+          <button onclick="toggleTimer()" title="Play / Pause" class="tap px-2.5 py-1 rounded-xl bg-white text-slate-900 font-display font-bold text-sm tabular-nums shadow-xs flex items-center gap-1.5">
+            <span id="timerPlayIcon" class="text-[10px] text-amber-600">▶</span>
+            <span id="timerText">05:00</span>
+          </button>
+          <button onclick="resetTimer()" title="Reset Timer" class="tap w-7 h-7 rounded-xl text-amber-800 hover:bg-amber-200/60 flex items-center justify-center text-xs font-extrabold">
+            ↺
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Bright Action Buttons -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button onclick="dealAllGroups()" class="tap bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold px-3.5 py-2 rounded-2xl shadow-sm">
+          🎲 Deal Round
+        </button>
+        <button onclick="openQrModal()" class="tap bg-[#0284C7] hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold px-3.5 py-2 rounded-2xl shadow-sm">
+          📱 QR Join
+        </button>
+        <button id="btnFreeze" onclick="toggleFreeze()" class="tap bg-rose-50 hover:bg-rose-100 text-[#E11D48] border-2 border-rose-300 text-xs sm:text-sm font-extrabold px-3.5 py-1.5 rounded-2xl">
+          ❄️ Freeze
+        </button>
+        <button onclick="switchView('student')" class="tap bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border-2 border-indigo-200 text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-2xl">
+          👀 Student Preview
+        </button>
+        <button onclick="openSettingsModal()" title="Settings" class="tap w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-200 flex items-center justify-center text-base">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Smartboard Container -->
+    <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col gap-5">
+
+      <!-- ZONE 2: HERO SENTENCE & WORD STRIP -->
+      <section class="bg-[#FEFCE8] rounded-3xl border-2 border-[#FACC15] card-shadow overflow-hidden">
+        <!-- Prominent Speech Pills -->
+        <div class="px-5 sm:px-7 py-4 flex flex-col lg:flex-row items-center justify-between gap-3">
+          <button onclick="speak('Do you have a')" class="tap bg-[#2563EB] hover:bg-blue-700 text-white rounded-2xl px-5 py-3 shadow-sm flex items-center gap-3">
+            <span class="text-xl">🔊</span>
+            <span class="font-display font-bold text-2xl sm:text-3xl tracking-tight">
+              Do you have a <span class="inline-block border-b-[3px] border-amber-300 text-amber-200 px-2">_____</span>?
+            </span>
+          </button>
+
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button onclick="speak('Yes, I do.')" class="tap bg-[#10B981] hover:bg-emerald-600 text-white rounded-2xl px-4 py-2.5 shadow-sm font-display font-bold text-lg sm:text-xl flex items-center gap-2">
+              <span>✓</span> Yes, I do.
+            </button>
+            <button onclick="speak('No, I don\'t. I have a')" class="tap bg-[#F97316] hover:bg-orange-600 text-white rounded-2xl px-4 py-2.5 shadow-sm font-display font-bold text-lg sm:text-xl flex items-center gap-2">
+              <span>✕</span> No, I don't. I have a <span class="underline decoration-amber-200 decoration-2">_____</span>.
+            </button>
+          </div>
+        </div>
+
+        <!-- Colorful Pastel Target Word Chips -->
+        <div class="border-t-2 border-amber-200/80 bg-white/65 px-5 sm:px-7 py-3 flex flex-wrap items-center gap-2.5">
+          <span class="text-xs font-extrabold text-amber-800 uppercase tracking-wider mr-1">Words</span>
+          <div id="teacherWordChips" class="flex flex-wrap items-center gap-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ZONE 3: 3x2 COLOR-CODED GROUP GRID -->
+      <section id="teacherGroupGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 flex-1">
+        <!-- 6 Color-Coded Group Cards -->
+      </section>
+    </main>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- STUDENT iPAD VIEW — ULTRA-CLEAN + COLORFUL                          -->
+  <!-- =================================================================== -->
+  <div id="studentView" class="hidden min-h-screen flex flex-col">
+    <!-- Subtle Preview Return Bar (only when previewing locally from Smartboard) -->
+    <div id="previewReturnBar" class="hidden bg-indigo-600 text-white px-4 py-2 flex items-center justify-between text-xs font-extrabold">
+      <span>👀 Student Preview · Room <span id="previewRoomSpan">PACK</span></span>
+      <button onclick="switchView('teacher')" class="tap bg-white text-indigo-700 px-3 py-1 rounded-full shadow-xs">
+        ← Back to Smartboard
+      </button>
+    </div>
+
+    <!-- 1-TAP GROUP ENTRY SCREEN -->
+    <main id="studentJoinScreen" class="hidden max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 my-auto flex-1 flex flex-col justify-center fade-up">
+      <div class="text-center mb-7">
+        <div class="text-5xl mb-2">🎒</div>
+        <h2 class="font-display font-bold text-4xl sm:text-5xl text-slate-900 tracking-tight">Tap Your Group</h2>
+      </div>
+      <div id="studentJoinGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <!-- 6 Vibrant Full-Color Group Tiles -->
+      </div>
+    </main>
+
+    <!-- ACTIVE STUDENT WORKSPACE -->
+    <div id="studentGameScreen" class="hidden flex-1 flex flex-col fade-up">
+      <!-- Solid Group-Colored Header Bar (Only 3 Clean Items) -->
+      <header id="studentHeaderBar" class="px-4 sm:px-6 py-3.5 text-white shadow-md flex items-center justify-between gap-2">
+        <button onclick="leaveGroup()" class="tap bg-white/20 hover:bg-white/30 border-2 border-white/30 text-white font-extrabold text-sm px-4 py-2 rounded-2xl">
+          ← Groups
+        </button>
+
+        <div id="studentIdentityPill" class="bg-white/20 border-2 border-white/30 px-4 py-1.5 rounded-2xl font-display font-bold text-base sm:text-xl tracking-tight">
+          Group 1 · P1 🦊
+        </div>
+
+        <button id="btnPrivacy" onclick="togglePrivacy()" class="tap bg-white text-slate-900 hover:bg-slate-50 font-extrabold text-sm px-4 py-2 rounded-2xl shadow-sm">
+          🙈 Hide
+        </button>
+      </header>
+
+      <!-- 2 Spacious Workspace Cards -->
+      <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+
+        <!-- CARD 1: MY BACKPACK -->
+        <section class="bg-[#FFFBEB] rounded-3xl border-2 border-amber-300 card-shadow p-5 relative overflow-hidden min-h-[340px] flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-display font-bold text-xl text-amber-950 flex items-center gap-2">
+              <span>🎒</span> My Backpack
+            </h3>
+            <span id="backpackSubtext" class="text-xs font-extrabold text-amber-800 bg-amber-200/70 px-3 py-1 rounded-full"></span>
+          </div>
+
+          <div id="studentBackpackList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-3 flex-1 content-start">
+            <!-- Colorful item tiles -->
+          </div>
+
+          <!-- Friendly Colorful Privacy Cover -->
+          <div id="privacyShield" onclick="togglePrivacy()" class="hidden absolute inset-0 bg-gradient-to-br from-indigo-600 to-violet-700 text-white flex flex-col items-center justify-center p-6 text-center cursor-pointer z-10">
+            <div class="text-6xl mb-3">🎒🔒</div>
+            <div class="font-display font-bold text-2xl">Backpack Hidden</div>
+            <div class="text-sm font-bold text-indigo-100 mt-1.5 bg-white/15 px-4 py-1.5 rounded-full">Tap Peek to look</div>
+          </div>
+        </section>
+
+        <!-- CARD 2: FIND LIST / GOAL LIST -->
+        <section class="bg-[#F0F9FF] rounded-3xl border-2 border-sky-300 card-shadow p-5 min-h-[340px] flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h3 id="missionCardTitle" class="font-display font-bold text-xl text-sky-950 flex items-center gap-2">
+              <span>⭐</span> Find List
+            </h3>
+            <span id="missionStatusBadge" class="text-xs font-extrabold text-sky-800 bg-sky-200/80 px-3 py-1 rounded-full">0 / 3</span>
+          </div>
+
+          <div id="missionCompleteBanner" class="hidden mb-3 bg-[#10B981] text-white rounded-2xl px-4 py-3 font-display font-bold text-lg text-center shadow-sm fade-up">
+            🎉 Mission Complete!
+          </div>
+
+          <div id="studentMissionList" class="flex flex-col gap-2.5 flex-1">
+            <!-- Mission tiles -->
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- FREEZE OVERLAY (STUDENT iPADS)                                      -->
+  <!-- =================================================================== -->
+  <div id="freezeOverlay" class="hidden fixed inset-0 z-[80] bg-gradient-to-br from-sky-600 to-indigo-700 text-white flex flex-col items-center justify-center p-6 text-center">
+    <div class="text-7xl mb-4 animate-bounce">❄️</div>
+    <h2 class="font-display font-bold text-4xl sm:text-5xl tracking-tight">Eyes on the Board!</h2>
+    <div class="mt-5 bg-white/15 border-2 border-white/30 rounded-3xl px-6 py-4 font-display font-bold text-2xl sm:text-3xl">
+      Do you have a _____?
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: GIVE ITEM (TRADE MODE — SAME GROUP ONLY)                     -->
+  <!-- =================================================================== -->
+  <div id="giveModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-slate-200 shadow-xl max-w-sm w-full p-5 fade-up">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="giveModalTitle" class="font-display font-bold text-xl text-slate-900">Give item to:</h3>
+        <button onclick="closeModal('giveModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-extrabold text-sm">✕</button>
+      </div>
+      <div id="giveTeammatesList" class="grid grid-cols-2 gap-3 mb-4"></div>
+      <button onclick="closeModal('giveModal')" class="tap w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: INSPECT GROUP (TEACHER)                                      -->
+  <!-- =================================================================== -->
+  <div id="inspectModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-slate-200 shadow-xl max-w-lg w-full overflow-hidden max-h-[85vh] flex flex-col fade-up">
+      <div id="inspectHeader" class="px-5 py-4 text-white flex items-center justify-between">
+        <h3 id="inspectTitle" class="font-display font-bold text-xl">Group 1</h3>
+        <button onclick="closeModal('inspectModal')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-extrabold text-sm">✕</button>
+      </div>
+      <div id="inspectBody" class="p-5 flex-1 overflow-y-auto flex flex-col gap-3"></div>
+      <div class="px-5 pb-5 flex gap-2.5">
+        <button id="btnRedealGroup" class="tap flex-1 bg-[#10B981] hover:bg-emerald-600 text-white font-extrabold text-sm py-2.5 rounded-2xl shadow-sm">
+          🎲 Re-deal Group
+        </button>
+        <button onclick="closeModal('inspectModal')" class="tap px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm py-2.5 rounded-2xl">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: SINGLE WHOLE-CLASS QR                                        -->
+  <!-- =================================================================== -->
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-sky-200 shadow-xl max-w-sm w-full p-6 text-center fade-up">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="font-display font-bold text-2xl text-slate-900">📱 Join on iPads</h3>
+        <button onclick="closeModal('qrModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-extrabold text-sm">✕</button>
+      </div>
+      <p class="text-xs font-bold text-slate-500 mb-4">Students scan and tap their group (1–6).</p>
+
+      <div class="flex justify-center mb-4">
+        <div id="qrBox" class="w-[240px] h-[240px] bg-white p-3 rounded-2xl border-2 border-sky-200 flex items-center justify-center overflow-hidden shadow-xs"></div>
+      </div>
+
+      <div class="text-left mb-4">
+        <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">Join URL (Editable)</label>
+        <input id="qrUrlInput" type="text" oninput="renderQr(this.value.trim())" class="w-full bg-slate-50 border-2 border-slate-200 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 outline-none" />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <div class="flex gap-2">
+          <button onclick="copyQrUrl()" class="tap flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm py-2.5 rounded-2xl">
+            📋 Copy Link
+          </button>
+          <button onclick="openStudentTab()" class="tap flex-1 bg-[#0284C7] hover:bg-sky-700 text-white font-extrabold text-sm py-2.5 rounded-2xl shadow-sm">
+            ↗ Open Student Tab
+          </button>
+        </div>
+        <button onclick="openStudentPreview()" class="tap w-full bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-extrabold text-sm py-2.5 rounded-2xl">
+          👀 Switch to Student View
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: SETTINGS                                                     -->
+  <!-- =================================================================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-slate-200 shadow-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto fade-up">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="font-display font-bold text-2xl text-slate-900">⚙️ Settings</h3>
+        <button onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-extrabold text-sm">✕</button>
+      </div>
+
+      <!-- Vocabulary Presets -->
+      <div class="mb-5">
+        <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2">Vocabulary Pack</label>
+        <select id="selVocab" onchange="toggleCustomVocab()" class="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-800 outline-none">
+          <option value="pets">Pets (dog, cat, turtle, rabbit, bird, fish)</option>
+          <option value="classroom">Classroom (pencil, ruler, book, marker, crayon, notebook)</option>
+          <option value="snacks">Snacks (banana, cookie, sandwich, carrot, muffin, pizza)</option>
+          <option value="fun">Fun Mix (bat, spider, robot, dinosaur, ghost, hat)</option>
+          <option value="custom">Custom Words</option>
+        </select>
+        <div id="customVocabWrap" class="hidden mt-2.5">
+          <input id="inpCustomVocab" type="text" placeholder="apple, bear, car, drum, kite, star" class="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-bold text-slate-800 outline-none" />
+          <p class="text-[11px] font-bold text-slate-400 mt-1">Comma-separated words (at least 4).</p>
+        </div>
+      </div>
+
+      <!-- Demo Tools -->
+      <div class="mb-5 pt-4 border-t-2 border-slate-100">
+        <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2">Demo Tools</label>
+        <div class="flex flex-col gap-2">
+          <button onclick="fillDemoClass()" class="tap w-full bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold text-sm py-2.5 rounded-2xl">
+            + Simulate 6 Groups (24 Students)
+          </button>
+          <button onclick="clearAllPlayers()" class="tap w-full bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold text-sm py-2.5 rounded-2xl">
+            Clear All Students
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Firebase Realtime Database Live Sync -->
+      <div class="mb-6 pt-4 border-t-2 border-slate-100">
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Firebase RTDB Sync (Optional)</label>
+          <span id="settingsSyncStatus" class="text-[11px] font-extrabold text-amber-600">Local Demo</span>
+        </div>
+        <input id="inpFbUrl" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 outline-none mb-2" />
+        <input id="inpRoomCode" type="text" maxlength="8" placeholder="Room Code (e.g. PACK)" class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold uppercase tracking-widest text-slate-800 outline-none" />
+      </div>
+
+      <button onclick="saveSettings()" class="tap w-full bg-[#10B981] hover:bg-emerald-600 text-white font-display font-bold text-lg py-3 rounded-2xl shadow-sm">
+        Save Changes
+      </button>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- JAVASCRIPT APPLICATION ENGINE                                       -->
+  <!-- =================================================================== -->
+  <script>
+    /* ---------------------------------------------------------------------
+       1. CONSTANTS: 6 GROUP COLOR THEMES & VOCABULARY PRESETS
+       --------------------------------------------------------------------- */
+    const AVATARS = ['🦊', '🐼', '🐸', '🐯', '🐨', '🦁', '🐰', '🐻'];
+
+    const GROUPS = [
+      { id: 1, name: 'Group 1', accent: '#EF4444', soft: '#FEF2F2', border: '#FCA5A5', text: '#991B1B' },
+      { id: 2, name: 'Group 2', accent: '#3B82F6', soft: '#EFF6FF', border: '#93C5FD', text: '#1E40AF' },
+      { id: 3, name: 'Group 3', accent: '#10B981', soft: '#ECFDF5', border: '#6EE7B7', text: '#065F46' },
+      { id: 4, name: 'Group 4', accent: '#F59E0B', soft: '#FFFBEB', border: '#FCD34D', text: '#92400E' },
+      { id: 5, name: 'Group 5', accent: '#8B5CF6', soft: '#F5F3FF', border: '#C4B5FD', text: '#5B21B6' },
+      { id: 6, name: 'Group 6', accent: '#14B8A6', soft: '#F0FDFA', border: '#5EEAD4', text: '#115E59' }
+    ];
+
+    const ITEM_PALETTES = [
+      { bg: '#FEF3C7', border: '#FCD34D' },
+      { bg: '#DBEAFE', border: '#93C5FD' },
+      { bg: '#D1FAE5', border: '#6EE7B7' },
+      { bg: '#FCE7F3', border: '#F9A8D4' },
+      { bg: '#EDE9FE', border: '#C4B5FD' },
+      { bg: '#FFEDD5', border: '#FDBA74' }
+    ];
+
+    const VOCAB_PRESETS = {
+      pets: [
+        { id: 'dog', label: 'dog', icon: '🐶' },
+        { id: 'cat', label: 'cat', icon: '🐱' },
+        { id: 'turtle', label: 'turtle', icon: '🐢' },
+        { id: 'rabbit', label: 'rabbit', icon: '🐰' },
+        { id: 'bird', label: 'bird', icon: '🐦' },
+        { id: 'fish', label: 'fish', icon: '🐟' }
+      ],
+      classroom: [
+        { id: 'pencil', label: 'pencil', icon: '✏️' },
+        { id: 'ruler', label: 'ruler', icon: '📏' },
+        { id: 'book', label: 'book', icon: '📖' },
+        { id: 'marker', label: 'marker', icon: '🖍️' },
+        { id: 'crayon', label: 'crayon', icon: '🎨' },
+        { id: 'notebook', label: 'notebook', icon: '📓' }
+      ],
+      snacks: [
+        { id: 'banana', label: 'banana', icon: '🍌' },
+        { id: 'cookie', label: 'cookie', icon: '🍪' },
+        { id: 'sandwich', label: 'sandwich', icon: '🥪' },
+        { id: 'carrot', label: 'carrot', icon: '🥕' },
+        { id: 'muffin', label: 'muffin', icon: '🧁' },
+        { id: 'pizza', label: 'pizza', icon: '🍕' }
+      ],
+      fun: [
+        { id: 'bat', label: 'bat', icon: '🦇' },
+        { id: 'spider', label: 'spider', icon: '🕷️' },
+        { id: 'robot', label: 'robot', icon: '🤖' },
+        { id: 'dinosaur', label: 'dinosaur', icon: '🦕' },
+        { id: 'ghost', label: 'ghost', icon: '👻' },
+        { id: 'hat', label: 'hat', icon: '🎩' }
+      ]
+    };
+
+    /* ---------------------------------------------------------------------
+       2. ZERO-CRASH SANDBOXED STORAGE & BROADCASTCHANNEL
+       --------------------------------------------------------------------- */
+    const memStore = {};
+    function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] || null; } }
+    function lsSet(k, v) { memStore[k] = v; try { window.localStorage.setItem(k, v); } catch (e) {} }
+    function ssGet(k) { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } }
+    function ssSet(k, v) { try { window.sessionStorage.setItem(k, v); } catch (e) {} }
+    function ssDel(k) { try { window.sessionStorage.removeItem(k); } catch (e) {} }
+
+    let bc = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('mystery_backpack_6g_v2');
+        bc.onmessage = (ev) => {
+          if (ev.data && ev.data.roomCode === roomCode && !fbUrl) {
+            roomState = ev.data.state;
+            render();
+          }
+        };
+      }
+    } catch (e) { bc = null; }
+
+    try {
+      window.addEventListener('storage', (ev) => {
+        if (!fbUrl && ev.key === storeKey() && ev.newValue) {
+          try { roomState = JSON.parse(ev.newValue); render(); } catch (err) {}
+        }
+      });
+    } catch (e) {}
+
+    /* ---------------------------------------------------------------------
+       3. STATE
+       --------------------------------------------------------------------- */
+    let currentView = 'teacher';
+    let roomCode = 'PACK';
+    let fbUrl = '';
+    let fbConnected = false;
+
+    let myGroup = null;
+    let mySlotKey = null;
+    let isHidden = false;
+    let giveItemIdx = null;
+
+    const PRESETS = [180, 300, 480];
+    let presetIdx = 1; // 5m
+    let timerSec = 300;
+    let timerOn = false;
+    let timerId = null;
+
+    let roomState = makeEmptyState();
+
+    function makeEmptyState() {
+      const groups = {};
+      for (let i = 1; i <= 6; i++) groups[String(i)] = { roundId: 0, needsRebalance: 0, students: {} };
+      return {
+        mode: 'checkoff',
+        vocabPack: 'pets',
+        customWords: ['apple', 'bear', 'car', 'drum', 'kite', 'star'],
+        frozen: false,
+        groups,
+        updatedAt: Date.now()
+      };
+    }
+
+    function storeKey() { return 'mb6g_color_' + roomCode; }
+    function sessKey() { return 'mb6g_sess_' + roomCode; }
+
+    /* ---------------------------------------------------------------------
+       4. AUDIO & TOASTS
+       --------------------------------------------------------------------- */
+    function speak(text) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function chime(type = 'pop') {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type === 'bell' ? 'sine' : 'triangle';
+        osc.connect(g); g.connect(ctx.destination);
+        if (type === 'bell') {
+          osc.frequency.setValueAtTime(880, now);
+          g.gain.setValueAtTime(0.2, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+          osc.start(now); osc.stop(now + 0.7);
+        } else {
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.exponentialRampToValueAtTime(860, now + 0.12);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now); osc.stop(now + 0.2);
+        }
+      } catch (e) {}
+    }
+
+    function showToast(text, undoCallback) {
+      const stack = document.getElementById('toastStack');
+      if (undoCallback) stack.innerHTML = '';
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-lg text-sm font-extrabold flex items-center gap-3 fade-up';
+      el.innerHTML = `<span>${text}</span>`;
+      if (undoCallback) {
+        const btn = document.createElement('button');
+        btn.className = 'tap bg-amber-400 hover:bg-amber-300 text-amber-950 px-3 py-1 rounded-xl text-xs font-extrabold';
+        btn.textContent = 'Undo';
+        btn.onclick = () => { el.remove(); undoCallback(); };
+        el.appendChild(btn);
+      }
+      stack.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, undoCallback ? 10000 : 2500);
+    }
+
+    /* ---------------------------------------------------------------------
+       5. SYNC ENGINE (LOCAL + FIREBASE RTDB REST)
+       --------------------------------------------------------------------- */
+    function cleanUrl(u) { return (u || '').trim().replace(/\/+$/, ''); }
+
+    async function loadState() {
+      if (fbUrl) {
+        try {
+          const res = await fetch(`${fbUrl}/mystery_backpack_6g/${roomCode}.json`);
+          if (res.ok) {
+            fbConnected = true;
+            const data = await res.json();
+            if (data && data.groups) {
+              roomState = { ...makeEmptyState(), ...data };
+              for (let i = 1; i <= 6; i++) {
+                if (!roomState.groups[String(i)]) roomState.groups[String(i)] = { roundId: 0, students: {} };
+                if (!roomState.groups[String(i)].students) roomState.groups[String(i)].students = {};
+              }
+            }
+          } else { fbConnected = false; }
+        } catch (e) { fbConnected = false; }
+      } else {
+        const raw = lsGet(storeKey());
+        if (raw) {
+          try {
+            const p = JSON.parse(raw);
+            if (p && p.groups) roomState = { ...makeEmptyState(), ...p };
+          } catch (e) {}
+        } else {
+          await pushFullState();
+        }
+      }
+      render();
+    }
+
+    async function pushFullState() {
+      roomState.updatedAt = Date.now();
+      if (fbUrl) {
+        try {
+          const res = await fetch(`${fbUrl}/mystery_backpack_6g/${roomCode}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(roomState)
+          });
+          fbConnected = res.ok;
+        } catch (e) { fbConnected = false; }
+      } else {
+        lsSet(storeKey(), JSON.stringify(roomState));
+        try { if (bc) bc.postMessage({ roomCode, state: roomState }); } catch (e) {}
+      }
+      render();
+    }
+
+    async function pushGroupState(gid) {
+      const gk = String(gid);
+      roomState.updatedAt = Date.now();
+      if (fbUrl) {
+        try {
+          const res = await fetch(`${fbUrl}/mystery_backpack_6g/${roomCode}/groups/${gk}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(roomState.groups[gk])
+          });
+          fbConnected = res.ok;
+        } catch (e) { fbConnected = false; }
+        render();
+      } else {
+        await pushFullState();
+      }
+    }
+
+    setInterval(() => { if (fbUrl) loadState(); }, 1200);
+
+    /* ---------------------------------------------------------------------
+       6. VOCABULARY & SMART PER-GROUP BALANCED DEALING
+       --------------------------------------------------------------------- */
+    function getVocab() {
+      if (roomState.vocabPack === 'custom') {
+        const w = (roomState.customWords || []).filter(Boolean);
+        if (w.length >= 4) return w.map(x => ({ id: x.toLowerCase(), label: x, icon: '⭐' }));
+      }
+      return VOCAB_PRESETS[roomState.vocabPack] || VOCAB_PRESETS.pets;
+    }
+
+    function vocabItem(id) {
+      const list = getVocab();
+      const idx = list.findIndex(v => v.id === id);
+      if (idx >= 0) return { ...list[idx], pal: ITEM_PALETTES[idx % ITEM_PALETTES.length] };
+      for (const arr of Object.values(VOCAB_PRESETS)) {
+        const fi = arr.findIndex(v => v.id === id);
+        if (fi >= 0) return { ...arr[fi], pal: ITEM_PALETTES[fi % ITEM_PALETTES.length] };
+      }
+      return { id, label: id, icon: '📦', pal: ITEM_PALETTES[0] };
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function isDone(student, mode) {
+      if (!student) return false;
+      if (mode === 'checkoff') {
+        const list = student.findList || [];
+        return list.length > 0 && list.every(id => (student.checked || []).includes(id));
+      }
+      const goal = student.goalList || [];
+      const bp = student.backpack || [];
+      return goal.length > 0 && goal.every(id => bp.includes(id));
+    }
+
+    function dealGroup(gid) {
+      const grp = roomState.groups[String(gid)];
+      const keys = Object.keys(grp.students || {});
+      if (keys.length === 0) return;
+
+      const ids = getVocab().map(v => v.id);
+      const n = keys.length;
+      const G = Math.min(3, Math.max(1, Math.floor(ids.length / 2)));
+
+      const goals = Array.from({ length: n }, () => []);
+      const bags = Array.from({ length: n }, () => []);
+
+      if (n === 1) {
+        // Solo player: strictly disjoint targets & backpack (0% starting progress)
+        const s = shuffle(ids);
+        goals[0] = s.slice(0, G);
+        bags[0] = s.slice(G, G * 2);
+      } else {
+        // Partition players into blocks of 2 and at most one block of 3
+        const order = shuffle(keys.map((_, idx) => idx));
+        const blocks = [];
+        let cursor = 0;
+        if (n % 2 === 1) {
+          blocks.push([order[0], order[1], order[2]]);
+          cursor = 3;
+        }
+        while (cursor < n) {
+          blocks.push([order[cursor], order[cursor + 1]]);
+          cursor += 2;
+        }
+
+        blocks.forEach(block => {
+          const s = shuffle(ids);
+          if (block.length === 2) {
+            const [a, b] = block;
+            goals[a] = s.slice(0, G);
+            goals[b] = s.slice(G, 2 * G);
+            bags[a] = [...goals[b]];
+            bags[b] = [...goals[a]];
+          } else {
+            const [a, b, c] = block;
+            if (s.length >= 3 * G) {
+              goals[a] = s.slice(0, G);
+              goals[b] = s.slice(G, 2 * G);
+              goals[c] = s.slice(2 * G, 3 * G);
+              // Split each player's goals across the other two teammates (0% overlap, exact supply)
+              const half = Math.ceil(G / 2);
+              bags[b].push(...goals[a].slice(0, half));
+              bags[c].push(...goals[a].slice(half));
+              bags[c].push(...goals[b].slice(0, half));
+              bags[a].push(...goals[b].slice(half));
+              bags[a].push(...goals[c].slice(0, half));
+              bags[b].push(...goals[c].slice(half));
+            } else if (G === 3) {
+              const [w0, w1, w2, w3, w4, w5] = s;
+              goals[a] = [w0, w1, w2];
+              goals[b] = [w2, w3, w4];
+              goals[c] = [w4, w5, w0];
+              if (roomState.mode === 'trade') {
+                bags[a] = [w4, w4, w3];
+                bags[b] = [w0, w0, w5];
+                bags[c] = [w2, w2, w1];
+              } else {
+                bags[a] = [w3, w4, w5];
+                bags[b] = [w0, w1, w5];
+                bags[c] = [w1, w2, w3];
+              }
+            } else {
+              // G === 2 (vocab length 4 or 5)
+              const [w0, w1, w2, w3] = s;
+              goals[a] = [w0, w1];
+              goals[b] = [w1, w2];
+              goals[c] = [w2, w3];
+              if (roomState.mode === 'trade') {
+                bags[a] = [w2, w2];
+                bags[b] = [w0, w3];
+                bags[c] = [w1, w1];
+              } else {
+                bags[a] = [w2, w3];
+                bags[b] = [w0, w3];
+                bags[c] = [w0, w1];
+              }
+            }
+          }
+        });
+
+        // Cross-block mixing swaps for N >= 4 while preserving 0% overlap & conservation
+        if (n >= 4) {
+          const swaps = n * 15;
+          for (let step = 0; step < swaps; step++) {
+            const i = Math.floor(Math.random() * n);
+            let j = Math.floor(Math.random() * (n - 1));
+            if (j >= i) j++;
+            if (bags[i].length === 0 || bags[j].length === 0) continue;
+            const bi = Math.floor(Math.random() * bags[i].length);
+            const bj = Math.floor(Math.random() * bags[j].length);
+            const cardI = bags[i][bi];
+            const cardJ = bags[j][bj];
+            if (cardI === cardJ) continue;
+            if (goals[j].includes(cardI) || goals[i].includes(cardJ)) continue;
+            if (roomState.mode === 'checkoff' && (bags[j].includes(cardI) || bags[i].includes(cardJ))) continue;
+            bags[i][bi] = cardJ;
+            bags[j][bj] = cardI;
+          }
+        }
+      }
+
+      keys.forEach((k, idx) => {
+        const t = shuffle(goals[idx]);
+        grp.students[k].backpack = shuffle(bags[idx]);
+        grp.students[k].findList = t;
+        grp.students[k].goalList = [...t];
+        grp.students[k].checked = [];
+      });
+
+      grp.needsRebalance = 0;
+      grp.roundId = (grp.roundId || 0) + 1;
+    }
+
+    function dealLateJoiner(gid, slotInfo) {
+      const grp = roomState.groups[String(gid)];
+      const ids = getVocab().map(v => v.id);
+      const G = Math.min(3, Math.max(1, Math.floor(ids.length / 2)));
+      const existing = Object.values(grp.students || {});
+
+      let targets = [];
+      if (existing.length === 0) {
+        const s = shuffle(ids);
+        targets = s.slice(0, G);
+      } else if (roomState.mode === 'checkoff') {
+        const held = [...new Set(existing.flatMap(s => s.backpack || []))];
+        targets = shuffle(held).slice(0, G);
+        if (targets.length < G) {
+          const extras = shuffle(ids.filter(id => !targets.includes(id)));
+          targets.push(...extras.slice(0, G - targets.length));
+        }
+      } else {
+        // Trade mode: prefer tradable (non-goal) cards currently held by groupmates
+        const tradable = [];
+        existing.forEach(s => {
+          const gList = s.goalList || [];
+          (s.backpack || []).forEach(id => {
+            if (!gList.includes(id)) tradable.push(id);
+          });
+        });
+        const uniqTradable = [...new Set(tradable)];
+        targets = shuffle(uniqTradable).slice(0, G);
+        if (targets.length < G) {
+          const extras = shuffle(ids.filter(id => !targets.includes(id)));
+          targets.push(...extras.slice(0, G - targets.length));
+        }
+      }
+
+      // Strictly disjoint backpack (0% overlap with targets)
+      const disjointPool = shuffle(ids.filter(id => !targets.includes(id)));
+      const bp = disjointPool.slice(0, G);
+
+      return {
+        slot: slotInfo.slot,
+        avatar: slotInfo.avatar,
+        backpack: bp,
+        findList: targets,
+        checked: [],
+        goalList: [...targets]
+      };
+    }
+
+    async function dealAllGroups() {
+      for (let i = 1; i <= 6; i++) dealGroup(i);
+      roomState.frozen = false;
+      chime();
+      await pushFullState();
+      showToast('🎲 New round dealt to all groups!');
+    }
+
+    /* ---------------------------------------------------------------------
+       7. SMARTBOARD (TEACHER) RENDERING & CONTROLS
+       --------------------------------------------------------------------- */
+    function speakWordChip(word, el) {
+      speak(`Do you have a ${word}?`);
+      if (el) {
+        el.classList.add('word-flash');
+        setTimeout(() => el.classList.remove('word-flash'), 450);
+      }
+    }
+
+    function renderTeacher() {
+      // Sync dot
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      if (fbUrl) {
+        dot.className = 'w-2 h-2 rounded-full ' + (fbConnected ? 'bg-emerald-500' : 'bg-rose-500');
+        lbl.textContent = fbConnected ? 'Firebase Live' : 'Firebase Offline';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        lbl.textContent = 'Local Demo';
+      }
+
+      // Colorful segmented mode toggle
+      const isCheck = roomState.mode === 'checkoff';
+      document.getElementById('segCheckoff').className = 'tap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold ' +
+        (isCheck ? 'bg-[#2563EB] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
+      document.getElementById('segTrade').className = 'tap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold ' +
+        (!isCheck ? 'bg-[#7C3AED] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
+
+      // Freeze button
+      const bf = document.getElementById('btnFreeze');
+      if (roomState.frozen) {
+        bf.className = 'tap bg-[#E11D48] text-white border-2 border-[#E11D48] text-xs sm:text-sm font-extrabold px-3.5 py-1.5 rounded-2xl shadow-sm';
+        bf.textContent = '☀️ Unfreeze';
+      } else {
+        bf.className = 'tap bg-rose-50 hover:bg-rose-100 text-[#E11D48] border-2 border-rose-300 text-xs sm:text-sm font-extrabold px-3.5 py-1.5 rounded-2xl';
+        bf.textContent = '❄️ Freeze';
+      }
+
+      // Colorful Pastel Target Word Chips
+      document.getElementById('teacherWordChips').innerHTML = getVocab().map((v, idx) => {
+        const pal = ITEM_PALETTES[idx % ITEM_PALETTES.length];
+        return `
+          <button onclick="speakWordChip('${v.label}', this)"
+            style="background-color:${pal.bg}; border-color:${pal.border};"
+            class="tap border-2 rounded-2xl px-3.5 py-1.5 text-sm sm:text-base font-extrabold text-slate-800 flex items-center gap-1.5 shadow-xs">
+            <span class="text-lg leading-none">${v.icon}</span>
+            <span>${v.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      // 3x2 Color-Coded Group Grid
+      document.getElementById('teacherGroupGrid').innerHTML = GROUPS.map(g => {
+        const grp = roomState.groups[String(g.id)] || { students: {} };
+        const players = Object.values(grp.students || {}).sort((a, b) => a.slot - b.slot);
+        const doneCount = players.filter(p => isDone(p, roomState.mode)).length;
+
+        const badges = players.length === 0
+          ? `<span class="text-xs font-bold opacity-60" style="color:${g.text}">Waiting for players…</span>`
+          : players.map(p => {
+              const ok = isDone(p, roomState.mode);
+              const list = roomState.mode === 'checkoff' ? (p.findList || []) : (p.goalList || []);
+              const done = roomState.mode === 'checkoff'
+                ? (p.checked || []).length
+                : list.filter(id => (p.backpack || []).includes(id)).length;
+              return ok
+                ? `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-sm font-extrabold bg-[#10B981] text-white shadow-xs">
+                     <span>P${p.slot} ${p.avatar}</span><span>${done}/${list.length} ✓</span>
+                   </span>`
+                : `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-sm font-extrabold bg-white text-slate-800 border-2 shadow-xs" style="border-color:${g.border}">
+                     <span>P${p.slot} ${p.avatar}</span><span class="text-xs opacity-65">${done}/${list.length}</span>
+                   </span>`;
+            }).join('');
+
+        const rebalanceNote = (roomState.mode === 'trade' && grp.needsRebalance > 0)
+          ? `<div class="w-full mt-1 bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">
+               +${grp.needsRebalance} new · Tap Deal Round to rebalance
+             </div>`
+          : '';
+
+        return `
+          <div onclick="openInspect(${g.id})"
+            style="background-color:${g.soft}; border-color:${g.border};"
+            class="tap cursor-pointer rounded-3xl border-2 card-shadow overflow-hidden flex flex-col">
+            <!-- Solid Colored Header Bar -->
+            <div style="background-color:${g.accent};" class="px-4 py-2.5 text-white flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h2 class="font-display font-bold text-lg">${g.name}</h2>
+                <span class="bg-white/25 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">
+                  ${players.length}
+                </span>
+              </div>
+              <span class="bg-white/25 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">
+                ${doneCount}/${players.length} ✓
+              </span>
+            </div>
+            <!-- Soft Pastel Card Body -->
+            <div class="p-4 flex-1 flex flex-wrap gap-2 content-start min-h-[110px]">
+              ${badges}
+              ${rebalanceNote}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function setMode(mode) {
+      if (roomState.mode === mode) return;
+      roomState.mode = mode;
+      for (let i = 1; i <= 6; i++) dealGroup(i);
+      chime();
+      await pushFullState();
+      showToast(mode === 'checkoff' ? '✓ Check-Off Mode' : '⇄ Trade (Go Fish) Mode');
+    }
+
+    async function toggleFreeze() {
+      roomState.frozen = !roomState.frozen;
+      await pushFullState();
+    }
+
+    // Timer
+    function updateTimerUI() {
+      const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+      const s = String(timerSec % 60).padStart(2, '0');
+      document.getElementById('timerText').textContent = `${m}:${s}`;
+      document.getElementById('timerPresetTag').textContent = (PRESETS[presetIdx] / 60) + 'm';
+      document.getElementById('timerPlayIcon').textContent = timerOn ? '⏸' : '▶';
+    }
+    function cycleTimerPreset() {
+      timerOn = false; clearInterval(timerId);
+      presetIdx = (presetIdx + 1) % PRESETS.length;
+      timerSec = PRESETS[presetIdx];
+      updateTimerUI();
+    }
+    function resetTimer() {
+      timerOn = false; clearInterval(timerId);
+      timerSec = PRESETS[presetIdx];
+      updateTimerUI();
+    }
+    function toggleTimer() {
+      if (timerOn) {
+        timerOn = false; clearInterval(timerId);
+      } else {
+        if (timerSec <= 0) timerSec = PRESETS[presetIdx];
+        timerOn = true;
+        timerId = setInterval(() => {
+          timerSec--;
+          updateTimerUI();
+          if (timerSec <= 0) {
+            clearInterval(timerId); timerOn = false; updateTimerUI();
+            chime('bell'); showToast('⏰ Time is up!');
+          }
+        }, 1000);
+      }
+      updateTimerUI();
+    }
+
+    // Inspect Group Modal
+    function openInspect(gid) {
+      const g = GROUPS[gid - 1];
+      const grp = roomState.groups[String(gid)] || { students: {} };
+      const entries = Object.entries(grp.students || {}).sort(([, a], [, b]) => a.slot - b.slot);
+
+      document.getElementById('inspectHeader').style.backgroundColor = g.accent;
+      document.getElementById('inspectTitle').textContent = `${g.name} (${entries.length} Players)`;
+      document.getElementById('btnRedealGroup').onclick = async () => {
+        dealGroup(gid);
+        await pushGroupState(gid);
+        openInspect(gid);
+        showToast(`🎲 ${g.name} re-dealt!`);
+      };
+
+      const body = document.getElementById('inspectBody');
+      if (entries.length === 0) {
+        body.innerHTML = `<div class="text-center py-8 text-sm font-bold text-slate-400">No students in ${g.name} yet.</div>`;
+      } else {
+        body.innerHTML = entries.map(([sk, p]) => {
+          const bp = (p.backpack || []).map(id => `${vocabItem(id).icon} ${vocabItem(id).label}`).join(', ');
+          const mList = roomState.mode === 'checkoff' ? (p.findList || []) : (p.goalList || []);
+          const mText = mList.map(id => {
+            const ok = roomState.mode === 'checkoff' ? (p.checked || []).includes(id) : (p.backpack || []).includes(id);
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${ok ? '✓' : '·'} ${vocabItem(id).icon} ${vocabItem(id).label}</span>`;
+          }).join(' ');
+          return `
+            <div class="rounded-2xl border-2 p-3.5" style="background-color:${g.soft}; border-color:${g.border};">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-display font-bold text-base text-slate-900">P${p.slot} ${p.avatar}</span>
+                <button onclick="removePlayer(${gid}, '${sk}')" class="tap bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-extrabold px-2.5 py-1 rounded-xl">✕ Remove</button>
+              </div>
+              <div class="text-xs font-bold text-slate-600 mb-2">Backpack: <span class="text-slate-900">${bp || 'Empty'}</span></div>
+              <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-600">${roomState.mode === 'checkoff' ? 'Find:' : 'Goal:'} ${mText}</div>
+            </div>
+          `;
+        }).join('');
+      }
+      openModal('inspectModal');
+    }
+
+    async function removePlayer(gid, sk) {
+      const grp = roomState.groups[String(gid)];
+      if (grp && grp.students && grp.students[sk]) {
+        delete grp.students[sk];
+        await pushGroupState(gid);
+        openInspect(gid);
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       8. STUDENT iPAD VIEW — 1-TAP ENTRY & COLORFUL 2-CARD WORKSPACE
+       --------------------------------------------------------------------- */
+    function nextSlot(grp) {
+      const used = new Set(Object.values(grp.students || {}).map(s => s.slot));
+      let s = 1;
+      while (used.has(s)) s++;
+      const av = AVATARS[(s - 1) % AVATARS.length];
+      return { slot: s, key: 'p' + s, avatar: av };
+    }
+
+    function renderStudent() {
+      document.getElementById('freezeOverlay').classList.toggle('hidden', !(currentView === 'student' && myGroup && roomState.frozen));
+
+      if (!myGroup || !mySlotKey) {
+        document.getElementById('studentJoinScreen').classList.remove('hidden');
+        document.getElementById('studentGameScreen').classList.add('hidden');
+        document.getElementById('studentJoinGrid').innerHTML = GROUPS.map(g => {
+          const count = Object.keys((roomState.groups[String(g.id)] || {}).students || {}).length;
+          return `
+            <button onclick="joinGroup(${g.id})"
+              style="background-color:${g.accent};"
+              class="tap text-white rounded-3xl p-6 shadow-md flex flex-col items-center justify-center gap-1.5 min-h-[130px]">
+              <span class="font-display font-bold text-2xl sm:text-3xl">${g.name}</span>
+              <span class="bg-white/25 text-white text-xs font-extrabold px-3 py-1 rounded-full">
+                ${count} ${count === 1 ? 'player' : 'players'}
+              </span>
+            </button>
+          `;
+        }).join('');
+        return;
+      }
+
+      const grp = roomState.groups[String(myGroup)];
+      const me = grp && grp.students && grp.students[mySlotKey];
+      if (!me) {
+        myGroup = null; mySlotKey = null; ssDel(sessKey());
+        renderStudent();
+        return;
+      }
+
+      document.getElementById('studentJoinScreen').classList.add('hidden');
+      document.getElementById('studentGameScreen').classList.remove('hidden');
+
+      const g = GROUPS[myGroup - 1];
+      const isTrade = roomState.mode === 'trade';
+
+      document.getElementById('studentHeaderBar').style.backgroundColor = g.accent;
+      document.getElementById('studentIdentityPill').textContent = `${g.name} · P${me.slot} ${me.avatar}`;
+      document.getElementById('privacyShield').classList.toggle('hidden', !isHidden);
+      document.getElementById('btnPrivacy').textContent = isHidden ? '👀 Peek' : '🙈 Hide';
+
+      // Card 1: My Backpack
+      const bp = me.backpack || [];
+      const goalList = me.goalList || [];
+      const savedUsed = {};
+      document.getElementById('backpackSubtext').textContent = isTrade ? 'Tap Give → to trade' : 'Tap to hear';
+      document.getElementById('studentBackpackList').innerHTML = bp.length === 0
+        ? `<div class="col-span-full text-center py-10 text-sm font-bold text-amber-700/60">Backpack is empty</div>`
+        : bp.map((id, idx) => {
+            const v = vocabItem(id);
+            const isGoalItem = isTrade && goalList.includes(id);
+            let isProtected = false;
+            if (isGoalItem && !savedUsed[id]) {
+              savedUsed[id] = true;
+              isProtected = true;
+            }
+            return `
+              <div style="background-color:${v.pal.bg}; border-color:${isProtected ? '#10B981' : v.pal.border};"
+                class="border-2 rounded-2xl p-3.5 flex flex-col items-center justify-center gap-1.5 shadow-xs relative">
+                ${isProtected ? `<span class="absolute top-1.5 right-1.5 bg-[#10B981] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">⭐ Goal</span>` : ''}
+                <button onclick="speak('I have a ${v.label}.')" class="tap flex flex-col items-center gap-1 w-full">
+                  <span class="text-4xl sm:text-5xl leading-none">${v.icon}</span>
+                  <span class="font-display font-bold text-lg text-slate-900">${v.label}</span>
+                </button>
+                ${isTrade ? (isProtected ? `
+                  <div class="mt-1 w-full text-center bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold py-1.5 rounded-xl">
+                    ⭐ Saved
+                  </div>
+                ` : `
+                  <button onclick="openGive(${idx})"
+                    style="background-color:${g.accent};"
+                    class="tap mt-1 w-full text-white text-xs font-extrabold py-1.5 rounded-xl shadow-xs">
+                    Give →
+                  </button>
+                `) : ''}
+              </div>
+            `;
+          }).join('');
+
+      // Card 2: Find List / Goal List
+      const list = isTrade ? goalList : (me.findList || []);
+      const doneCount = isTrade ? list.filter(id => bp.includes(id)).length : (me.checked || []).length;
+      const allDone = isDone(me, roomState.mode);
+      const isSolo = Object.keys(grp.students || {}).length === 1;
+
+      document.getElementById('missionCardTitle').innerHTML = isTrade
+        ? `<span>🎯</span> Goal List`
+        : `<span>⭐</span> Find List`;
+      document.getElementById('missionStatusBadge').textContent = `${doneCount} / ${list.length}`;
+      document.getElementById('missionCompleteBanner').classList.toggle('hidden', !allDone);
+
+      const soloBanner = isSolo
+        ? `<div class="mb-2 bg-sky-100 border border-sky-300 text-sky-900 text-xs font-extrabold px-3 py-2 rounded-2xl text-center">
+             ⏳ Waiting for groupmates to join...
+           </div>`
+        : '';
+
+      document.getElementById('studentMissionList').innerHTML = soloBanner + list.map(id => {
+        const v = vocabItem(id);
+        const checked = isTrade ? bp.includes(id) : (me.checked || []).includes(id);
+        const onClick = isTrade ? `speak('Do you have a ${v.label}?')` : `toggleCheck('${id}')`;
+        return `
+          <button onclick="${onClick}"
+            class="tap w-full rounded-2xl border-2 p-3.5 flex items-center justify-between gap-3 text-left shadow-xs ${checked ? 'bg-[#10B981] border-emerald-600 text-white' : 'bg-white hover:bg-sky-50 border-sky-200 text-slate-900'}">
+            <div class="flex items-center gap-3">
+              <span class="text-3xl leading-none">${v.icon}</span>
+              <span class="font-display font-bold text-xl">${v.label}</span>
+            </div>
+            <span class="w-8 h-8 rounded-full flex items-center justify-center text-base font-extrabold ${checked ? 'bg-white text-[#10B981]' : 'bg-sky-100 text-transparent'}">
+              ✓
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    async function joinGroup(gid) {
+      const grp = roomState.groups[String(gid)];
+      const prev = Object.keys(grp.students || {}).length;
+      const slot = nextSlot(grp);
+      myGroup = gid;
+      mySlotKey = slot.key;
+      isHidden = false;
+      ssSet(sessKey(), JSON.stringify({ gid, sk: slot.key }));
+
+      grp.students[slot.key] = dealLateJoiner(gid, slot);
+      if (prev === 1) {
+        dealGroup(gid);
+      } else if (prev >= 2 && roomState.mode === 'trade') {
+        grp.needsRebalance = (grp.needsRebalance || 0) + 1;
+      }
+      chime();
+      await pushGroupState(gid);
+    }
+
+    async function leaveGroup() {
+      if (myGroup && mySlotKey) {
+        const grp = roomState.groups[String(myGroup)];
+        if (grp && grp.students && grp.students[mySlotKey]) {
+          delete grp.students[mySlotKey];
+          await pushGroupState(myGroup);
+        }
+      }
+      myGroup = null; mySlotKey = null; isHidden = false;
+      ssDel(sessKey());
+      renderStudent();
+    }
+
+    function togglePrivacy() {
+      isHidden = !isHidden;
+      renderStudent();
+    }
+
+    async function toggleCheck(itemId) {
+      const me = roomState.groups[String(myGroup)].students[mySlotKey];
+      if (!me) return;
+      me.checked = me.checked || [];
+      const idx = me.checked.indexOf(itemId);
+      if (idx >= 0) me.checked.splice(idx, 1);
+      else { me.checked.push(itemId); chime(); }
+      await pushGroupState(myGroup);
+    }
+
+    // Trade Mode: Give Modal + 10s Undo
+    function openGive(idx) {
+      const grp = roomState.groups[String(myGroup)];
+      const me = grp.students[mySlotKey];
+      if (!me || !me.backpack[idx]) return;
+      giveItemIdx = idx;
+      const v = vocabItem(me.backpack[idx]);
+      const g = GROUPS[myGroup - 1];
+      document.getElementById('giveModalTitle').textContent = `Give ${v.icon} ${v.label} to:`;
+
+      const mates = Object.entries(grp.students || {})
+        .filter(([k]) => k !== mySlotKey)
+        .sort(([, a], [, b]) => a.slot - b.slot);
+
+      const list = document.getElementById('giveTeammatesList');
+      list.innerHTML = mates.length === 0
+        ? `<div class="col-span-2 text-center py-6 text-sm font-bold text-slate-400">No teammates in ${g.name} yet</div>`
+        : mates.map(([k, m]) => `
+            <button onclick="confirmGive('${k}')"
+              style="background-color:${g.soft}; border-color:${g.border}; color:${g.text};"
+              class="tap border-2 rounded-2xl p-4 flex flex-col items-center gap-1 shadow-xs">
+              <span class="text-4xl leading-none">${m.avatar}</span>
+              <span class="font-display font-bold text-base">P${m.slot}</span>
+            </button>
+          `).join('');
+      openModal('giveModal');
+    }
+
+    async function confirmGive(targetKey) {
+      const gid = myGroup;
+      const fromKey = mySlotKey;
+      const grp = roomState.groups[String(gid)];
+      const me = grp.students[fromKey];
+      const target = grp.students[targetKey];
+      if (!me || !target || giveItemIdx === null) return;
+
+      const [itemId] = me.backpack.splice(giveItemIdx, 1);
+      giveItemIdx = null;
+      closeModal('giveModal');
+
+      target.backpack = target.backpack || [];
+      target.backpack.push(itemId);
+      chime();
+      await pushGroupState(gid);
+
+      const v = vocabItem(itemId);
+      showToast(`Sent ${v.icon} ${v.label} to P${target.slot} ${target.avatar}`, async () => {
+        const gObj = roomState.groups[String(gid)];
+        const tObj = gObj.students[targetKey];
+        const fObj = gObj.students[fromKey];
+        if (!tObj || !fObj) return;
+        const pos = (tObj.backpack || []).lastIndexOf(itemId);
+        if (pos >= 0) {
+          tObj.backpack.splice(pos, 1);
+          fObj.backpack.push(itemId);
+          await pushGroupState(gid);
+        }
+      });
+    }
+
+    /* ---------------------------------------------------------------------
+       9. SINGLE QR MODAL & SETTINGS MODAL
+       --------------------------------------------------------------------- */
+    function buildJoinUrl() {
+      let base = '';
+      try { base = window.location.href.split('?')[0]; } catch (e) { base = 'https://example.com/mystery_backpack_6_groups.html'; }
+      const p = new URLSearchParams();
+      p.set('view', 'student');
+      p.set('room', roomCode);
+      if (fbUrl) p.set('fb', fbUrl);
+      return `${base}?${p.toString()}`;
+    }
+
+    function openQrModal() {
+      const url = buildJoinUrl();
+      document.getElementById('qrUrlInput').value = url;
+      renderQr(url);
+      openModal('qrModal');
+    }
+
+    function renderQr(url) {
+      const box = document.getElementById('qrBox');
+      box.innerHTML = '';
+      if (!url) return;
+      try {
+        if (typeof window.qrcode === 'function') {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(url);
+          qr.make();
+          box.innerHTML = qr.createSvgTag(6, 4);
+          return;
+        }
+      } catch (e) {}
+      const img = document.createElement('img');
+      img.alt = 'QR Code';
+      img.className = 'w-full h-full object-contain';
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(url)}`;
+      box.appendChild(img);
+    }
+
+    function copyQrUrl() {
+      const ta = document.createElement('textarea');
+      ta.value = document.getElementById('qrUrlInput').value;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast('📋 Join link copied!');
+    }
+
+    function openStudentTab() {
+      try { window.open(document.getElementById('qrUrlInput').value, '_blank'); } catch (e) {}
+    }
+
+    function openStudentPreview() {
+      closeModal('qrModal');
+      switchView('student');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('selVocab').value = roomState.vocabPack || 'pets';
+      document.getElementById('inpCustomVocab').value = (roomState.customWords || []).join(', ');
+      document.getElementById('inpFbUrl').value = fbUrl;
+      document.getElementById('inpRoomCode').value = roomCode;
+      document.getElementById('settingsSyncStatus').textContent = fbUrl ? (fbConnected ? 'Firebase Live' : 'Connecting…') : 'Local Demo';
+      toggleCustomVocab();
+      openModal('settingsModal');
+    }
+
+    function toggleCustomVocab() {
+      document.getElementById('customVocabWrap').classList.toggle('hidden', document.getElementById('selVocab').value !== 'custom');
+    }
+
+    async function saveSettings() {
+      roomState.vocabPack = document.getElementById('selVocab').value;
+      roomState.customWords = document.getElementById('inpCustomVocab').value.split(',').map(s => s.trim()).filter(Boolean);
+      roomCode = (document.getElementById('inpRoomCode').value || 'PACK').trim().toUpperCase() || 'PACK';
+      fbUrl = cleanUrl(document.getElementById('inpFbUrl').value);
+
+      for (let i = 1; i <= 6; i++) dealGroup(i);
+      await pushFullState();
+      closeModal('settingsModal');
+      showToast('⚙️ Settings saved!');
+    }
+
+    async function fillDemoClass() {
+      for (let g = 1; g <= 6; g++) {
+        const gk = String(g);
+        for (let i = 1; i <= 4; i++) {
+          const sk = 'p' + i;
+          if (!roomState.groups[gk].students[sk]) {
+            const av = AVATARS[(i - 1) % AVATARS.length];
+            roomState.groups[gk].students[sk] = {
+              slot: i, avatar: av,
+              backpack: [], findList: [], checked: [], goalList: []
+            };
+          }
+        }
+        dealGroup(g);
+      }
+      await pushFullState();
+      closeModal('settingsModal');
+      showToast('🎉 Simulated 6 groups (24 students)!');
+    }
+
+    async function clearAllPlayers() {
+      for (let i = 1; i <= 6; i++) roomState.groups[String(i)] = { roundId: 0, students: {} };
+      await pushFullState();
+      closeModal('settingsModal');
+      showToast('Cleared all students');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    /* ---------------------------------------------------------------------
+       10. ROUTING & INIT
+       --------------------------------------------------------------------- */
+    function switchView(view) {
+      currentView = view;
+      document.getElementById('teacherView').classList.toggle('hidden', view !== 'teacher');
+      document.getElementById('studentView').classList.toggle('hidden', view !== 'student');
+      if (view === 'student') {
+        let direct = false;
+        try {
+          const p = new URLSearchParams(window.location.search);
+          direct = p.get('view') === 'student' || p.get('mode') === 'student';
+        } catch (e) {}
+        document.getElementById('previewReturnBar').classList.toggle('hidden', direct);
+        document.getElementById('previewRoomSpan').textContent = roomCode;
+      }
+      render();
+    }
+
+    function render() {
+      if (currentView === 'teacher') renderTeacher();
+      else renderStudent();
+    }
+
+    window.onload = async function () {
+      updateTimerUI();
+      let directStudent = false;
+      try {
+        const p = new URLSearchParams(window.location.search);
+        if (p.get('room')) roomCode = p.get('room').toUpperCase();
+        if (p.get('fb')) fbUrl = cleanUrl(p.get('fb'));
+        directStudent = p.get('view') === 'student' || p.get('mode') === 'student';
+      } catch (e) {}
+
+      switchView(directStudent ? 'student' : 'teacher');
+      await loadState();
+
+      if (directStudent) {
+        try {
+          const saved = JSON.parse(ssGet(sessKey()) || 'null');
+          if (saved && roomState.groups[String(saved.gid)] && roomState.groups[String(saved.gid)].students[saved.sk]) {
+            myGroup = saved.gid;
+            mySlotKey = saved.sk;
+            renderStudent();
+          }
+        } catch (e) {}
+      }
+    };
+  </script>
+</body>
+</html>
